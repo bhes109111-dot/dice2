@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人機骰子大對決</title>
+    <style>
+        /* --- CSS 樣式設計 --- */
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .game-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .sub-title {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .arena {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .player-box {
+            flex: 1;
+        }
+
+        /* 骰子的外觀設計 */
+        .dice {
+            font-size: 80px; /* 控制骰子大小 */
+            color: #ff5722;  /* 骰子顏色 */
+            line-height: 1;
+            margin: 20px auto;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #fff0ec;
+            border-radius: 10px;
+            border: 2px solid #ffccbc;
+            /* 加入一點陰影讓它更立體 */
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .score {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: #555;
+        }
+
+        /* VS 字樣 */
+        .vs {
+            font-size: 2em;
+            font-weight: bold;
+            color: #999;
+            margin: 0 10px;
+        }
+
+        /* 結果顯示區 */
+        #result-display {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 20px 0;
+            min-height: 1.5em;
+            color: #333;
+        }
+
+        /* 勝利和失敗的顏色標記 */
+        .win-text { color: #2e7d32; }
+        .lose-text { color: #c62828; }
+        .draw-text { color: #f57c00; }
+
+        /* 按鈕設計 */
+        .roll-btn {
+            background-color: #4CAF50; /* Green */
+            border: none;
+            color: white;
+            padding: 15px 32px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 18px;
+            margin: 4px 2px;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 4px #388E3C;
+        }
+
+        .roll-btn:hover {
+            background-color: #45a049;
+        }
+
+        .roll-btn:active {
+            background-color: #3e8e41;
+            box-shadow: 0 2px #388E3C;
+            transform: translateY(2px);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>🎲 人機骰子大對決 🎲</h1>
+        <p class="sub-title">點擊按鈕，看看誰的運氣好！</p>
+
+        <div class="arena">
+            <div class="player-box">
+                <h2>玩家 (你)</h2>
+                <div class="dice" id="player-dice">❓</div>
+                <p class="score">點數: <span id="player-score">-</span></p>
+            </div>
+
+            <div class="vs">VS</div>
+
+            <div class="player-box">
+                <h2>電腦</h2>
+                <div class="dice" id="computer-dice">❓</div>
+                <p class="score">點數: <span id="computer-score">-</span></p>
+            </div>
+        </div>
+
+        <h2 id="result-display">準備開始...</h2>
+
+        <button class="roll-btn" onclick="startGame()">👇 擲骰子！</button>
+    </div>
+
+
+    <script>
+        // --- JavaScript 遊戲邏輯 ---
+
+        // 1. 定義骰子面與點數的對應關係 (使用 Unicode)
+        // 陣列索引 0 放空字串，這樣索引 1 就能對應 1點，方便計算。
+        const diceFaces = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+        // 2. 獲取 HTML 元素
+        const playerDiceElem = document.getElementById('player-dice');
+        const computerDiceElem = document.getElementById('computer-dice');
+        const playerScoreElem = document.getElementById('player-score');
+        const computerScoreElem = document.getElementById('computer-score');
+        const resultDisplayElem = document.getElementById('result-display');
+        const rollBtn = document.querySelector('.roll-btn');
+
+
+        // 3. 核心函數：擲骰子
+        function rollDie() {
+            // 生成 1 到 6 的隨機整數
+            return Math.floor(Math.random() * 6) + 1;
+        }
+
+        // 4. 主遊戲流程函數 (綁定到按鈕點擊事件)
+        function startGame() {
+            // 暫時禁用按鈕，防止連續點擊
+            rollBtn.disabled = true;
+            rollBtn.textContent = "擲骰中...";
+            resultDisplayElem.textContent = "🎲 骰子滾動中...";
+            resultDisplayElem.className = ""; // 清除之前的顏色樣式
+
+            // 增加一個簡單的動畫效果：先顯示問號，過 0.5 秒再顯示結果
+            playerDiceElem.textContent = "❓";
+            computerDiceElem.textContent = "❓";
+
+            setTimeout(() => {
+                // --- 實際遊戲邏輯 ---
+                
+                // 1. 分別擲出兩個點數
+                const playerRoll = rollDie();
+                const computerRoll = rollDie();
+
+                // 2. 更新畫面上的骰子圖案
+                playerDiceElem.textContent = diceFaces[playerRoll];
+                computerDiceElem.textContent = diceFaces[computerRoll];
+
+                // 3. 更新畫面上的分數數字
+                playerScoreElem.textContent = playerRoll;
+                computerScoreElem.textContent = computerRoll;
+
+                // 4. 判斷勝負並顯示結果
+                if (playerRoll > computerRoll) {
+                    resultDisplayElem.innerHTML = "🎉 恭喜！你贏了！ 🎉";
+                    resultDisplayElem.className = "win-text";
+                } else if (computerRoll > playerRoll) {
+                    resultDisplayElem.textContent = "💻 電腦獲勝，再接再厲！";
+                    resultDisplayElem.className = "lose-text";
+                } else {
+                    resultDisplayElem.textContent = "🤝 平手！勢均力敵！";
+                    resultDisplayElem.className = "draw-text";
+                }
+
+                // 恢復按鈕狀態
+                rollBtn.disabled = false;
+                rollBtn.textContent = "👇 再次擲骰子！";
+
+            }, 500); // 延遲 500 毫秒 (0.5秒) 顯示結果
+        }
+    </script>
+</body>
+</html>
